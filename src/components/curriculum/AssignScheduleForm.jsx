@@ -23,6 +23,7 @@ import { scheduleService } from "../../api/services/scheduleService";
 import { roomService } from "../../api/services/roomService";
 import { facultyService } from "../../api/services/facultyService";
 import { subjectService } from "../../api/services/subjectService";
+import { courseService } from "../../api/services/courseService";
 
 const EMPTY_ASSIGNMENT = {
   faculty: "",
@@ -329,6 +330,8 @@ const AssignScheduleForm = ({ search = "" }) => {
   const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
   const [savedMode, setSavedMode] = useState("");
   const [availableCurricula, setAvailableCurricula] = useState([]);
+  const [programs, setPrograms] = useState([]);
+  const [programsError, setProgramsError] = useState("");
   const [availableSubjects, setAvailableSubjects] = useState([]);
   const [subjectsLoading, setSubjectsLoading] = useState(false);
   const [subjectsError, setSubjectsError] = useState(null);
@@ -377,6 +380,31 @@ const AssignScheduleForm = ({ search = "" }) => {
       } finally { if (mounted) setAvailLoading(false); }
     };
     fetchAvailable();
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchPrograms = async () => {
+      try {
+        const res = await courseService.getAll();
+        const data = res?.data ?? res ?? [];
+        if (!Array.isArray(data)) {
+          throw new Error("The program catalog returned an unexpected response.");
+        }
+        if (mounted) {
+          setPrograms(data);
+          setProgramsError("");
+        }
+      } catch (err) {
+        console.error("Failed to load program names:", err);
+        if (mounted) {
+          setPrograms([]);
+          setProgramsError(err?.response?.data?.message || err?.message || "Failed to load program names.");
+        }
+      }
+    };
+    fetchPrograms();
     return () => { mounted = false; };
   }, []);
 
@@ -467,6 +495,13 @@ const AssignScheduleForm = ({ search = "" }) => {
   const selectedCurriculum = availableCurricula.find(
     (item) => String(item.id) === String(filters.curriculumId)
   );
+  const selectedProgram = programs.find(
+    (program) => normalizeCurriculumKeyPart(program.code)
+      === normalizeCurriculumKeyPart(selectedCurriculum?.program)
+  );
+  const selectedProgramTitle = selectedProgram?.name?.trim()
+    ? `${selectedProgram.name.trim()} (${selectedProgram.code || selectedCurriculum?.program})`
+    : selectedCurriculum?.description || selectedCurriculum?.program || filters.program;
   const selectedCurriculumYearLevels = selectedCurriculum
     ? (selectedCurriculum.yearLevels?.length
       ? selectedCurriculum.yearLevels
@@ -826,13 +861,22 @@ const AssignScheduleForm = ({ search = "" }) => {
             label="Program"
             value={filters.program}
             onChange={(value) => updateFilter("program", value)}
-            options={programOptions.map((program) => ({ value: program, label: program }))}
+            options={programOptions.map((programCode) => {
+              const program = programs.find(
+                (item) => normalizeCurriculumKeyPart(item.code) === normalizeCurriculumKeyPart(programCode)
+              );
+              return {
+                value: programCode,
+                label: program?.name ? `${program.name} (${programCode})` : programCode,
+              };
+            })}
             placeholder="Select program"
           />
         </div>
 
         {availLoading && <div className="mt-3 text-xs text-gray-400">Loading curriculum file...</div>}
         {availError && <div className="mt-3 text-xs text-red-600">{availError}</div>}
+        {programsError && <div className="mt-3 text-xs text-red-600">Full program names could not be loaded: {programsError}</div>}
         {subjectsError && <div className="mt-3 text-xs text-red-600">Could not load course details: {subjectsError}</div>}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -857,8 +901,8 @@ const AssignScheduleForm = ({ search = "" }) => {
       {currLoaded && (
         <div className="overflow-hidden rounded-md border border-[#2f2f2f] bg-white shadow-sm">
           <div className="border-b border-[#2f2f2f] bg-[#efefef] px-3 py-2.5 text-center">
-            <h3 className="text-[15px] font-black uppercase tracking-tight text-[#1f1f1f]">
-              {selectedCurriculum?.description || selectedCurriculum?.program || filters.program}
+            <h3 className="break-words text-[15px] font-black uppercase tracking-tight text-[#1f1f1f]">
+              {selectedProgramTitle}
             </h3>
             <p className="mt-1 text-xs text-gray-600">
               {[selectedCurriculum?.program, filters.yearLevel, selectedCurriculum?.semester, selectedCurriculum?.academicYear]

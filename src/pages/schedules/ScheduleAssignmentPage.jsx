@@ -19,6 +19,14 @@ import {
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ITEMS_PER_PAGE = 5;
 
+const getScheduleRoomCode = (schedule, rooms) => {
+  const identifier = schedule.roomId ?? schedule.room;
+  const room = rooms.find((item) =>
+    String(item.id) === String(identifier) || String(item.code) === String(identifier)
+  );
+  return room?.code ?? schedule.roomCode;
+};
+
 const ScheduleAssignmentPage = () => {
   const [schedules, setSchedules]       = useState([]);
   const [loading, setLoading]           = useState(true);
@@ -426,8 +434,12 @@ const ScheduleAssignmentPage = () => {
                       <div className="flex items-center gap-1.5">
                         <DoorOpen size={13} className="text-gray-400" />
                         <div>
-                          <p className="text-xs font-semibold text-gray-700">{sched.room}</p>
-                          <p className="text-xs text-gray-400">{sched.roomName}</p>
+                          <p className="text-xs font-semibold text-gray-700">
+                            {getScheduleRoomCode(sched, rooms) || sched.roomName || (sched.room ? `Room ${sched.room}` : "—")}
+                          </p>
+                          {getScheduleRoomCode(sched, rooms) && sched.roomName && (
+                            <p className="text-xs text-gray-400">{sched.roomName}</p>
+                          )}
                         </div>
                       </div>
                     </td>

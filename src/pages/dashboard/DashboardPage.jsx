@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Users2,
   Settings2,
+  RefreshCw,
 } from "lucide-react";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -19,6 +20,7 @@ const getTodayName = () => {
 const DashboardPage = () => {
   const [stats, setStats]           = useState(null);
   const [schedule, setSchedule]     = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [search, setSearch]         = useState("");
   const [activeDay, setActiveDay]   = useState(getTodayName());
   const [statsLoading, setStatsLoading]       = useState(true);
@@ -44,7 +46,7 @@ const DashboardPage = () => {
     };
     fetchStats();
     return () => { mounted = false; };
-  }, []);
+  }, [refreshKey]);
 
   // Fetch Schedule by Day
   useEffect(() => {
@@ -64,9 +66,10 @@ const DashboardPage = () => {
     };
     fetchSchedule();
     return () => { mounted = false; };
-  }, [activeDay]);
+  }, [activeDay, refreshKey]);
 
   const searchQuery = search.trim().toLowerCase();
+  const refreshing = statsLoading || scheduleLoading;
   const filteredSchedule = schedule.filter((item) =>
     [
       item.code,
@@ -146,6 +149,17 @@ const DashboardPage = () => {
       <div className="p-6 space-y-6">
 
         {/* Stat Cards */}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setRefreshKey((key) => key + 1)}
+            disabled={refreshing}
+            className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white/70 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh data"}
+          </button>
+        </div>
         {statsError && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {statsError}

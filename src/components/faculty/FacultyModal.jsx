@@ -195,6 +195,7 @@ const FacultyModal = ({ open, mode, data, programs = [], programsLoading = false
   const [loading, setLoading] = useState(false);
   const [errors, setErrors]   = useState({});
   const [submitError, setSubmitError] = useState("");
+  const [confirmAddOpen, setConfirmAddOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -207,6 +208,7 @@ const FacultyModal = ({ open, mode, data, programs = [], programsLoading = false
       );
       setErrors({});
       setSubmitError("");
+      setConfirmAddOpen(false);
     }
   }, [open, data]);
 
@@ -246,9 +248,7 @@ const FacultyModal = ({ open, mode, data, programs = [], programsLoading = false
     if (errors.programs) setErrors((prev) => ({ ...prev, programs: null }));
   };
 
-  const handleSubmit = async () => {
-    const e = validate();
-    if (Object.keys(e).length) { setErrors(e); return; }
+  const saveFaculty = async () => {
     setLoading(true);
     setSubmitError("");
     try {
@@ -266,6 +266,17 @@ const FacultyModal = ({ open, mode, data, programs = [], programsLoading = false
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async () => {
+    const e = validate();
+    if (Object.keys(e).length) { setErrors(e); return; }
+    if (mode === "add") {
+      setSubmitError("");
+      setConfirmAddOpen(true);
+      return;
+    }
+    await saveFaculty();
   };
   
 
@@ -289,7 +300,7 @@ const FacultyModal = ({ open, mode, data, programs = [], programsLoading = false
 
         {/* Modal Body */}
         <div className="px-6 py-4 grid grid-cols-2 gap-3 overflow-y-auto">
-          {submitError && (
+          {submitError && !confirmAddOpen && (
             <p className="col-span-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {submitError}
             </p>
@@ -337,6 +348,73 @@ const FacultyModal = ({ open, mode, data, programs = [], programsLoading = false
           </div>
         )}
       </div>
+      {confirmAddOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-faculty-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <h3 id="confirm-faculty-title" className="text-base font-bold text-gray-800">
+              Confirm Faculty Member
+            </h3>
+            <p className="mt-1 text-sm text-gray-500">
+              Review these details before adding the faculty member.
+            </p>
+            <dl className="mt-4 space-y-2 rounded-xl bg-gray-50 p-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Name</dt>
+                <dd className="text-right font-medium text-gray-800">{form.name.trim()}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Type</dt>
+                <dd className="text-right font-medium text-gray-800">{form.type}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Program</dt>
+                <dd className="text-right font-medium text-gray-800">
+                  {form.programs.map((code) => {
+                    const program = programs.find((item) => item.code === code);
+                    return program ? `${program.code} - ${program.name}` : code;
+                  }).join(", ")}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Email</dt>
+                <dd className="text-right font-medium text-gray-800">{form.email.trim() || "Not provided"}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Status</dt>
+                <dd className="text-right font-medium text-gray-800">{form.status}</dd>
+              </div>
+            </dl>
+            {submitError && (
+              <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {submitError}
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmAddOpen(false)}
+                disabled={loading}
+                className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-60"
+              >
+                Back to Form
+              </button>
+              <button
+                type="button"
+                onClick={saveFaculty}
+                disabled={loading}
+                className="rounded-lg bg-pup-maroon px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-pup-maroon-dark disabled:opacity-60"
+              >
+                {loading ? "Adding..." : "Confirm Add"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

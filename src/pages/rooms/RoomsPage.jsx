@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 const BUILDINGS    = ["All Buildings", "Main Building", "Academic Building", "Science Building", "Engineering Building", "Business Building"];
 const STATUS_LIST  = ["All Status", "Available", "Occupied", "Maintenance"];
-const ITEMS_PER_PAGE = 5;
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 // amenities removed from backend — no normalization needed
 // ──────────────────────────────────────────────────────────────────────────────
@@ -28,6 +28,7 @@ const RoomsPage = () => {
   const [filterStatus, setFilterStatus] = useState("All Status");
   const [showFilter, setShowFilter]     = useState(false);
   const [currentPage, setCurrentPage]   = useState(1);
+  const [pageSize, setPageSize]         = useState(PAGE_SIZE_OPTIONS[0]);
   const [modalOpen, setModalOpen]       = useState(false);
   const [viewOpen, setViewOpen]         = useState(false);
   const [modalMode, setModalMode]       = useState("add");
@@ -70,10 +71,10 @@ const RoomsPage = () => {
     });
   }, [rooms, search, filterBuilding, filterStatus]);
 
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(filtered.length / pageSize);
   const paginated  = filtered.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
   );
 
   useEffect(() => { setCurrentPage(1); }, [search, filterBuilding, filterStatus]);
@@ -309,7 +310,6 @@ const RoomsPage = () => {
                 <tr className="border-b border-gray-100 text-xs text-gray-400 uppercase tracking-wide">
                   <th className="text-left px-6 py-3 font-semibold">Code</th>
                   <th className="text-left px-6 py-3 font-semibold">Room Name</th>
-                  <th className="text-left px-6 py-3 font-semibold">Building</th>
                   <th className="text-left px-6 py-3 font-semibold">Floor</th>
                   <th className="text-left px-6 py-3 font-semibold">Capacity</th>
                   {/* Type column removed (backend no longer provides `type`) */}
@@ -320,7 +320,7 @@ const RoomsPage = () => {
               <tbody>
                 {loading && [...Array(5)].map((_, i) => (
                   <tr key={i} className="border-b border-gray-50 animate-pulse">
-                    {[...Array(7)].map((_, j) => (
+                    {[...Array(6)].map((_, j) => (
                       <td key={j} className="px-6 py-4">
                         <div className="h-4 bg-gray-100 rounded w-20" />
                       </td>
@@ -330,7 +330,7 @@ const RoomsPage = () => {
 
                 {!loading && error && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-10 text-center text-sm text-red-400">
+                    <td colSpan={6} className="px-6 py-10 text-center text-sm text-red-400">
                       {error}
                     </td>
                   </tr>
@@ -338,7 +338,7 @@ const RoomsPage = () => {
 
                 {!loading && !error && paginated.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center">
+                    <td colSpan={6} className="px-6 py-12 text-center">
                       <DoorOpen size={36} className="text-gray-200 mx-auto mb-2" />
                       <p className="text-sm text-gray-400">No rooms found.</p>
                       {hasActiveFilter && (
@@ -364,7 +364,6 @@ const RoomsPage = () => {
                         <p className="font-semibold text-gray-800">{room.name}</p>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-gray-600 text-xs">{room.building}</td>
                     <td className="px-6 py-4 text-gray-600 text-xs">{room.floor}</td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
@@ -410,41 +409,66 @@ const RoomsPage = () => {
           </div>
 
           {/* Pagination */}
-          {!loading && !error && filtered.length > ITEMS_PER_PAGE && (
+          {!loading && !error && (
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
               <p className="text-xs text-gray-400">
-                Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
-                {Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of{" "}
+                Showing {filtered.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–
+                {Math.min(currentPage * pageSize, filtered.length)} of{" "}
                 {filtered.length} rooms
               </p>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 transition-colors"
-                >
-                  <ChevronLeft size={15} />
-                </button>
-                {[...Array(totalPages)].map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setCurrentPage(i + 1)}
-                    className={`w-8 h-8 text-xs rounded-lg border transition-colors ${
-                      currentPage === i + 1
-                        ? "bg-pup-maroon text-white border-pup-maroon"
-                        : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                    }`}
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <label htmlFor="room-page-size" className="whitespace-nowrap text-xs text-gray-500">
+                    Rows per page
+                  </label>
+                  <select
+                    id="room-page-size"
+                    value={pageSize}
+                    onChange={(event) => {
+                      setPageSize(Number(event.target.value));
+                      setCurrentPage(1);
+                    }}
+                    className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700"
                   >
-                    {i + 1}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 transition-colors"
-                >
-                  <ChevronRight size={15} />
-                </button>
+                    {PAGE_SIZE_OPTIONS.map((size) => (
+                      <option key={size} value={size}>{size}</option>
+                    ))}
+                  </select>
+                </div>
+                {filtered.length > pageSize && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                      disabled={currentPage === 1}
+                      aria-label="Previous page"
+                      className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40"
+                    >
+                      <ChevronLeft size={15} />
+                    </button>
+                    {[...Array(totalPages)].map((_, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setCurrentPage(index + 1)}
+                        aria-current={currentPage === index + 1 ? "page" : undefined}
+                        className={`h-8 w-8 rounded-lg border text-xs transition-colors ${
+                          currentPage === index + 1
+                            ? "border-pup-maroon bg-pup-maroon text-white"
+                            : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                        }`}
+                      >
+                        {index + 1}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                      disabled={currentPage === totalPages}
+                      aria-label="Next page"
+                      className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40"
+                    >
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}

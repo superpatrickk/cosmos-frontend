@@ -5,7 +5,9 @@ import FacultyModal from "../../components/faculty/FacultyModal";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { facultyService } from "../../api/services/facultyService";
 import { courseService } from "../../api/services/courseService";
-import { Eye, Pencil, Trash2, Filter } from "lucide-react";
+import { Eye, Pencil, Trash2, Filter, ChevronLeft, ChevronRight } from "lucide-react";
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
 const normalizeFaculty = (member) => ({
   ...member,
@@ -39,6 +41,8 @@ const FacultyPage = () => {
   const [filterStatus, setFilterStatus] = useState("All Statuses");
   const [filterProgram, setFilterProgram] = useState("All Programs");
   const [showFilter, setShowFilter] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
   const [modalOpen, setModalOpen]       = useState(false);
   const [modalMode, setModalMode]       = useState("add"); // "add" | "edit" | "view"
   const [selectedFaculty, setSelectedFaculty] = useState(null);
@@ -119,6 +123,7 @@ const FacultyPage = () => {
     try {
       await facultyService.delete(deleteTarget.id);
       setFaculty((prev) => prev.filter((f) => f.id !== deleteTarget.id));
+      setCurrentPage(1);
       setConfirmOpen(false);
       setDeleteTarget(null);
     } catch (err) {
@@ -138,6 +143,7 @@ const FacultyPage = () => {
       ? [savedFaculty, ...prev]
       : prev.map((member) => member.id === selectedFaculty.id ? savedFaculty : member)
     );
+    if (modalMode === "add") setCurrentPage(1);
     setModalOpen(false);
   };
 
@@ -153,6 +159,11 @@ const FacultyPage = () => {
     const matchesProgram = filterProgram === "All Programs" || member.programs.includes(filterProgram);
     return matchesSearch && matchesStatus && matchesProgram;
   });
+  const totalPages = Math.ceil(filtered.length / pageSize);
+  const paginated = filtered.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   const getInitials = (name) =>
     name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
@@ -165,7 +176,10 @@ const FacultyPage = () => {
         onAddNew={handleAdd}
         addNewLabel="Add Faculty"
         search={search}
-        onSearch={setSearch}
+        onSearch={(value) => {
+          setSearch(value);
+          setCurrentPage(1);
+        }}
       />
 
       <div className="p-6">
@@ -202,7 +216,10 @@ const FacultyPage = () => {
                   <select
                     id="faculty-status-filter"
                     value={filterStatus}
-                    onChange={(event) => setFilterStatus(event.target.value)}
+                    onChange={(event) => {
+                      setFilterStatus(event.target.value);
+                      setCurrentPage(1);
+                    }}
                     className="mb-3 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700"
                   >
                     <option>All Statuses</option>
@@ -214,7 +231,10 @@ const FacultyPage = () => {
                   <select
                     id="faculty-program-filter"
                     value={filterProgram}
-                    onChange={(event) => setFilterProgram(event.target.value)}
+                    onChange={(event) => {
+                      setFilterProgram(event.target.value);
+                      setCurrentPage(1);
+                    }}
                     className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700"
                   >
                     <option>All Programs</option>
@@ -268,7 +288,7 @@ const FacultyPage = () => {
                   </tr>
                 )}
 
-                {!loading && !error && filtered.map((member) => (
+                {!loading && !error && paginated.map((member) => (
                   <tr
                     key={member.id}
                     className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
@@ -323,9 +343,65 @@ const FacultyPage = () => {
             <p className="text-sm font-medium text-gray-700">
               Total faculty: {faculty.length}
             </p>
-            <p className="text-xs text-gray-400">
-              Showing {filtered.length} of {faculty.length}
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="text-xs text-gray-400">
+                Showing {filtered.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–
+                {Math.min(currentPage * pageSize, filtered.length)} of{" "}
+                {filtered.length} faculty members
+              </p>
+              <div className="flex items-center gap-2">
+                <label htmlFor="faculty-page-size" className="whitespace-nowrap text-xs text-gray-500">
+                  Rows per page
+                </label>
+                <select
+                  id="faculty-page-size"
+                  value={pageSize}
+                  onChange={(event) => {
+                    setPageSize(Number(event.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>{size}</option>
+                  ))}
+                </select>
+              </div>
+              {!loading && !error && filtered.length > pageSize && (
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                    disabled={currentPage === 1}
+                    aria-label="Previous page"
+                    className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40"
+                  >
+                    <ChevronLeft size={15} />
+                  </button>
+                  {[...Array(totalPages)].map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setCurrentPage(index + 1)}
+                      aria-current={currentPage === index + 1 ? "page" : undefined}
+                      className={`h-8 w-8 rounded-lg border text-xs transition-colors ${
+                        currentPage === index + 1
+                          ? "border-pup-maroon bg-pup-maroon text-white"
+                          : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                      }`}
+                    >
+                      {index + 1}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                    disabled={currentPage === totalPages}
+                    aria-label="Next page"
+                    className="rounded-lg border border-gray-200 p-1.5 text-gray-500 transition-colors hover:bg-gray-50 disabled:opacity-40"
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

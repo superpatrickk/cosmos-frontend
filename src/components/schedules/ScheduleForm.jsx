@@ -544,7 +544,6 @@ const ScheduleForm = ({
 
     if (form.type === "Lec/Lab") {
       if (!form.day2) nextErrors.day2 = "Required";
-      if (form.day2 && form.day2 === form.day) nextErrors.day2 = "Second day must be different from the first day.";
       if (!form.startTime2) nextErrors.startTime2 = "Required";
       if (!form.endTime2) nextErrors.endTime2 = "Required";
       if (form.startTime2 && !isHalfHourTime(form.startTime2)) {
@@ -555,6 +554,21 @@ const ScheduleForm = ({
       }
       if (form.startTime2 && form.endTime2 && form.startTime2 >= form.endTime2) {
         nextErrors.endTime2 = "Second end time must be after the second start time.";
+      }
+      if (
+        form.day
+        && form.day2
+        && form.day2 === form.day
+        && form.startTime
+        && form.endTime
+        && form.startTime2
+        && form.endTime2
+        && form.startTime < form.endTime
+        && form.startTime2 < form.endTime2
+        && form.startTime < form.endTime2
+        && form.startTime2 < form.endTime
+      ) {
+        nextErrors.startTime2 = "Second meeting must not overlap the first meeting on the same day.";
       }
     }
 
@@ -598,12 +612,13 @@ const ScheduleForm = ({
       return next;
     });
 
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: null }));
-    }
-
-    if (name === "day2" || name === "startTime2" || name === "endTime2") {
-      setErrors((prev) => ({ ...prev, [name]: null }));
+    const meetingTimeFields = ["day", "day2", "startTime", "endTime", "startTime2", "endTime2"];
+    if (errors[name] || meetingTimeFields.includes(name)) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: null,
+        ...(meetingTimeFields.includes(name) ? { startTime2: null } : {}),
+      }));
     }
 
     onClearConflict();

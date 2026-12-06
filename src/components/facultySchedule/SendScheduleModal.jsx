@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { X, Send, Mail, Users, AlertTriangle, Loader2 } from "lucide-react";
+import {
+  formatProgramYearSection,
+  formatScheduleTimeRange,
+} from "./scheduleDisplay";
 
 const SendScheduleModal = ({ open, mode, faculty, allFaculty, onClose, onConfirm }) => {
   const [sending, setSending] = useState(false);
@@ -66,10 +70,12 @@ const SendScheduleModal = ({ open, mode, faculty, allFaculty, onClose, onConfirm
                   </p>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto">
                     {faculty.assignedSchedules.map((s, i) => (
-                      <div key={i} className="flex items-center justify-between px-3 py-2 bg-gray-50 rounded-lg border border-gray-100 text-xs">
+                      <div key={i} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-gray-50 rounded-lg border border-gray-100 text-xs">
                         <span className="font-bold text-pup-maroon">{s.subjectCode}</span>
+                        <span className="text-gray-700">{s.subjectName || "—"}</span>
                         <span className="text-gray-500">{s.day}</span>
-                        <span className="text-gray-700">{s.startTime}–{s.endTime}</span>
+                        <span className="text-gray-700">{formatScheduleTimeRange(s.startTime, s.endTime)}</span>
+                        <span className="text-gray-600">{formatProgramYearSection(s)}</span>
                         <span className="text-gray-400">{s.room}</span>
                       </div>
                     ))}

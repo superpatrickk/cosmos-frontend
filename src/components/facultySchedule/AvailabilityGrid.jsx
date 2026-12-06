@@ -1,3 +1,8 @@
+import {
+  formatProgramYearSection,
+  formatScheduleTimeRange,
+} from "./scheduleDisplay";
+
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const normalizeTime = (time) => {
@@ -85,8 +90,15 @@ const AvailabilityGrid = ({ availability, assignedSchedules }) => {
               {assigned.map((schedule, index) => (
                 <div key={`assigned-${index}`} className="rounded-lg border border-pup-maroon/20 bg-pup-maroon/10 px-2 py-2">
                   <p className="text-xs font-bold text-pup-maroon">{schedule.subjectCode}</p>
-                  <p className="text-[11px] text-pup-maroon/70">{schedule.startTime}-{schedule.endTime}</p>
-                  <p className="text-[11px] text-pup-maroon/70">{schedule.course} {schedule.section} - {schedule.room}</p>
+                  {schedule.subjectName && (
+                    <p className="break-words text-[11px] leading-tight text-pup-maroon/80">{schedule.subjectName}</p>
+                  )}
+                  <p className="text-[11px] text-pup-maroon/70">
+                    {formatScheduleTimeRange(schedule.startTime, schedule.endTime)}
+                  </p>
+                  <p className="text-[11px] text-pup-maroon/70">
+                    {formatProgramYearSection(schedule)}{schedule.room ? ` - ${schedule.room}` : ""}
+                  </p>
                 </div>
               ))}
             </div>

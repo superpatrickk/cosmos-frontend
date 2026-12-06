@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import TopBar from "../../components/layout/TopBar";
 import { printableService } from "../../api/services/printableService";
+import { formatProgramYearSection } from "../../components/facultySchedule/scheduleDisplay";
 import {
   Printer, Download, Search, X,
   ChevronDown, Loader2, FileText,
@@ -257,6 +258,7 @@ const PrintableSchedulePage = () => {
         s.subjectCode,
         s.subjectName,
         s.course,
+        s.yearLevel,
         s.faculty,
         s.room,
         s.section,
@@ -599,6 +601,11 @@ const PrintableSchedulePage = () => {
                                     <p className="font-bold text-pup-maroon leading-tight">
                                       {c.subjectCode}
                                     </p>
+                                    {c.subjectName && (
+                                      <p className="break-words text-xs leading-tight text-gray-700">
+                                        {c.subjectName}
+                                      </p>
+                                    )}
                                     <p className="mt-0.5 text-[11px] font-medium text-gray-700 leading-tight">
                                       {formatTime(c.startTime)} – {formatTime(c.endTime)}
                                     </p>
@@ -610,10 +617,7 @@ const PrintableSchedulePage = () => {
                                     </p>
                                     <div className="flex items-center gap-1 mt-1">
                                       <span className="px-1.5 py-0.5 bg-pup-maroon/10 text-pup-maroon rounded text-xs font-semibold">
-                                        {c.course}
-                                      </span>
-                                      <span className="text-gray-400 text-xs">
-                                        Sec {c.section}
+                                        {formatProgramYearSection(c)}
                                       </span>
                                     </div>
                                   </div>

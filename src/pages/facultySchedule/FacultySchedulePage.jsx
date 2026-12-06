@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import TopBar from "../../components/layout/TopBar";
 import AvailabilityGrid from "../../components/facultySchedule/AvailabilityGrid";
 import SendScheduleModal from "../../components/facultySchedule/SendScheduleModal";
-import SetAvailabilityModal from "../../components/facultySchedule/SetAvailabilityModal";
+import {
+  formatProgramYearSection,
+  formatScheduleTimeRange,
+} from "../../components/facultySchedule/scheduleDisplay";
 import { emailService } from "../../api/services/emailService";
 import { facultyService } from "../../api/services/facultyService";
 import { scheduleService } from "../../api/services/scheduleService";
@@ -12,7 +15,6 @@ import {
   Clock3,
   Mail,
   Send,
-  Settings,
   Users,
 } from "lucide-react";
 
@@ -68,7 +70,6 @@ const FacultySchedulePage = () => {
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [sendModal, setSendModal] = useState({ open: false, faculty: null, mode: "single" });
-  const [availModal, setAvailModal] = useState({ open: false, faculty: null });
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -109,6 +110,7 @@ const FacultySchedulePage = () => {
             endTime: schedule.endTime,
             room: schedule.roomName || schedule.room || "",
             course: schedule.courseCode || schedule.course || "",
+            yearLevel: schedule.yearLevel || "",
             section: schedule.section || "",
           });
           return map;
@@ -171,21 +173,6 @@ const FacultySchedulePage = () => {
     } catch (error) {
       const message = error?.response?.data?.message || "Failed to send schedule. Please try again.";
       showToast(message, "error");
-    }
-  };
-
-  const handleAvailabilitySubmit = async (facultyId, data) => {
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      setFacultyList((prev) =>
-        prev.map((faculty) =>
-          faculty.id === facultyId ? { ...faculty, availability: data } : faculty
-        )
-      );
-      setAvailModal({ open: false, faculty: null });
-      showToast("Availability updated successfully.");
-    } catch {
-      showToast("Failed to update availability.", "error");
     }
   };
 
@@ -323,13 +310,6 @@ const FacultySchedulePage = () => {
                     </div>
                   )}
                   <button
-                    onClick={() => setAvailModal({ open: true, faculty })}
-                    className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-600 transition-colors hover:bg-gray-50"
-                  >
-                    <Settings size={13} />
-                    Set Availability
-                  </button>
-                  <button
                     onClick={() => setSendModal({ open: true, faculty, mode: "single" })}
                     className="flex items-center gap-1.5 rounded-lg bg-pup-maroon px-3 py-1.5 text-xs text-white transition-colors hover:bg-pup-maroon-dark"
                   >
@@ -356,10 +336,16 @@ const FacultySchedulePage = () => {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {faculty.assignedSchedules.map((schedule, index) => (
-                      <div key={`assigned-${index}`} className="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs">
+                      <div key={`assigned-${index}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs">
                         <span className="font-bold text-pup-maroon">{schedule.subjectCode}</span>
+                        {schedule.subjectName && (
+                          <span className="font-medium text-gray-700">{schedule.subjectName}</span>
+                        )}
                         <span className="text-gray-400">{schedule.day}</span>
-                        <span className="font-medium text-gray-600">{schedule.startTime}-{schedule.endTime}</span>
+                        <span className="font-medium text-gray-600">
+                          {formatScheduleTimeRange(schedule.startTime, schedule.endTime)}
+                        </span>
+                        <span className="text-gray-600">{formatProgramYearSection(schedule)}</span>
                         <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-600">{schedule.room}</span>
                       </div>
                     ))}
@@ -380,12 +366,6 @@ const FacultySchedulePage = () => {
         onConfirm={handleSendConfirm}
       />
 
-      <SetAvailabilityModal
-        open={availModal.open}
-        faculty={availModal.faculty}
-        onClose={() => setAvailModal({ open: false, faculty: null })}
-        onSubmit={handleAvailabilitySubmit}
-      />
     </>
   );
 };

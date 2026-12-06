@@ -8,6 +8,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import {
+  formatProgramYearSection,
+  formatScheduleTimeRange,
+} from "./scheduleDisplay";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SCHOOL_START = "07:00";
@@ -291,7 +295,7 @@ const SetAvailabilityModalContent = ({ faculty, onClose, onSubmit }) => {
               <div className="flex flex-wrap gap-2">
                 {selectedAssigned.map((schedule, index) => (
                   <span key={`assigned-${index}`} className="rounded-lg bg-white px-3 py-1.5 text-xs text-blue-700">
-                    {schedule.subjectCode} {formatTime(schedule.start)} - {formatTime(schedule.end)}
+                    {schedule.subjectCode}{schedule.subjectName ? ` ${schedule.subjectName}` : ""} • {formatScheduleTimeRange(schedule.start, schedule.end)} • {formatProgramYearSection(schedule)}
                   </span>
                 ))}
               </div>
