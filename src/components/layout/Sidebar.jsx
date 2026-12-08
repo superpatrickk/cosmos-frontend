@@ -19,7 +19,7 @@ const navItems = [
   { label: "Offerings",  path: "/printable",        icon: Printer },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({ mobileOpen, onMobileClose }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -38,16 +38,23 @@ const Sidebar = () => {
   };
 
   return (
-    <aside
-      className={`
-        flex flex-col h-screen bg-pup-maroon text-white flex-shrink-0
-        transition-all duration-300 ease-in-out
-        ${collapsed ? "w-16" : "w-64"}
-      `}
-    >
+    <>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={onMobileClose}
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen h-[100dvh] w-64 flex-col bg-pup-maroon text-white transition-transform duration-300 ease-in-out lg:relative lg:z-auto lg:h-screen lg:flex-shrink-0 lg:transition-[width] ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        } ${collapsed ? "lg:w-16" : "lg:w-64"}`}
+      >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-        {collapsed ? (
+        {collapsed && !mobileOpen ? (
           <div className="flex w-full items-center justify-center">
             <img
               src={pupLogo}
@@ -68,12 +75,25 @@ const Sidebar = () => {
             </div>
           </div>
         )}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="ml-auto rounded-md p-1.5 transition-colors hover:bg-white/10"
-        >
-          {collapsed ? <Menu size={18} /> : <X size={18} />}
-        </button>
+        {mobileOpen ? (
+          <button
+            type="button"
+            onClick={onMobileClose}
+            aria-label="Close navigation menu"
+            className="ml-auto rounded-md p-1.5 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 lg:hidden"
+          >
+            <X size={18} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+            className="ml-auto hidden rounded-md p-1.5 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 lg:inline-flex"
+          >
+            {collapsed ? <Menu size={18} /> : <X size={18} />}
+          </button>
+        )}
       </div>
 
       {/* Navigation */}
@@ -83,6 +103,7 @@ const Sidebar = () => {
             key={path}
             to={path}
             title={collapsed ? label : ""}
+            onClick={onMobileClose}
             className={({ isActive }) => `
               flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm
               transition-colors duration-150
@@ -93,14 +114,14 @@ const Sidebar = () => {
             `}
           >
             <Icon size={18} className="flex-shrink-0" />
-            {!collapsed && <span className="truncate">{label}</span>}
+            {(!collapsed || mobileOpen) && <span className="truncate">{label}</span>}
           </NavLink>
         ))}
       </nav>
 
       {/* User Info + Account Settings + Logout */}
       <div className="border-t border-white/10 p-3 space-y-1">
-        {!collapsed && (
+        {(!collapsed || mobileOpen) && (
           <div className="flex min-w-0 items-center gap-3 px-2 py-2">
             <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold">
               {user?.name?.charAt(0) ?? "A"}
@@ -117,29 +138,33 @@ const Sidebar = () => {
         )}
         <button
           type="button"
-          onClick={() => navigate("/settings")}
+          onClick={() => {
+            onMobileClose?.();
+            navigate("/settings");
+          }}
           title={collapsed ? "Account settings" : ""}
           aria-label="Account settings"
           className={`flex w-full items-center rounded-lg text-sm transition-colors ${
-            collapsed ? "justify-center px-2 py-3" : "gap-3 px-3 py-2.5"
+            collapsed && !mobileOpen ? "justify-center px-2 py-3" : "gap-3 px-3 py-2.5"
           } text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}
         >
-          <Settings size={collapsed ? 20 : 18} className="flex-shrink-0" />
-          {!collapsed && <span>Account Settings</span>}
+          <Settings size={collapsed && !mobileOpen ? 20 : 18} className="flex-shrink-0" />
+          {(!collapsed || mobileOpen) && <span>Account Settings</span>}
         </button>
         <button
           onClick={() => setLogoutConfirmOpen(true)}
           title={collapsed ? "Logout" : ""}
           aria-label="Logout"
           className={`flex items-center w-full rounded-lg text-sm transition-colors ${
-            collapsed ? "justify-center px-2 py-3" : "gap-3 px-3 py-2.5"
+            collapsed && !mobileOpen ? "justify-center px-2 py-3" : "gap-3 px-3 py-2.5"
           } text-white/80 hover:bg-red-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}
         >
-          <LogOut size={collapsed ? 20 : 18} strokeWidth={2} className="flex-shrink-0" />
-          {!collapsed && <span>Logout</span>}
+          <LogOut size={collapsed && !mobileOpen ? 20 : 18} strokeWidth={2} className="flex-shrink-0" />
+          {(!collapsed || mobileOpen) && <span>Logout</span>}
         </button>
       </div>
 
+      </aside>
       <ConfirmDialog
         open={logoutConfirmOpen}
         title="Log out of COSMOS?"
@@ -152,7 +177,7 @@ const Sidebar = () => {
         onConfirm={handleLogout}
         onCancel={() => setLogoutConfirmOpen(false)}
       />
-    </aside>
+    </>
   );
 };
 

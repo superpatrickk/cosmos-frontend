@@ -13,7 +13,7 @@ export const formatScheduleTimeRange = (startTime, endTime) =>
   `${formatScheduleTime(startTime)} - ${formatScheduleTime(endTime)}`;
 
 export const formatProgramYearSection = (schedule) => {
-  const program = String(schedule.course || schedule.program || "").trim();
+  const program = String(schedule.course || schedule.program || schedule.courseCode || "").trim();
   const yearLevel = String(schedule.yearLevel || "").trim();
   const section = String(schedule.section || "").trim();
   const yearNumber = yearLevel.match(/\d+/)?.[0];

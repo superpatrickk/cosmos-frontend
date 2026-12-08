@@ -86,7 +86,7 @@ const AccountSettingsPage = () => {
     <>
       <TopBar title="Account Settings" subtitle="Manage your COSMOS account" />
       <div className="space-y-5 p-6">
-        <section className="rounded-2xl border border-white/40 bg-white/80 p-6 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+        <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
           <form onSubmit={handleProfileSubmit}>
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -136,7 +136,7 @@ const AccountSettingsPage = () => {
                 const inputName = isFullName ? "fullName" : "email";
                 const inputId = `account-${inputName}`;
                 return (
-                  <div key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 bg-white/70 p-4">
+                  <div key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 bg-white p-4">
                     <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-pup-maroon/5 text-pup-maroon">
                       <Icon size={18} />
                     </span>
@@ -178,7 +178,7 @@ const AccountSettingsPage = () => {
           </form>
         </section>
 
-        <section className="rounded-2xl border border-white/40 bg-white/80 p-6 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+        <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-pup-maroon/5 text-pup-maroon">

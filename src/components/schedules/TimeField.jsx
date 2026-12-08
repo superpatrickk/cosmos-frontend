@@ -1,3 +1,5 @@
+import { MIN_SCHEDULE_TIME, MAX_SCHEDULE_TIME } from "./scheduleTime";
+
 const formatTimeLabel = (time) => {
   const [hour, minute] = time.split(":").map(Number);
   const period = hour < 12 ? "AM" : "PM";
@@ -13,13 +15,12 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   return { value, label: formatTimeLabel(value) };
 });
 
-export const isHalfHourTime = (time) => {
-  if (!/^(?:[01]\d|2[0-3]):(?:00|30)$/.test(String(time ?? ""))) return false;
-  return true;
-};
+const SCHEDULE_TIME_OPTIONS = TIME_OPTIONS.filter(
+  ({ value }) => value >= MIN_SCHEDULE_TIME && value <= MAX_SCHEDULE_TIME,
+);
 
 const TimeField = ({ label, name, value = "", error, onChange }) => {
-  const hasLegacyValue = value && !isHalfHourTime(value);
+  const hasLegacyValue = value && !SCHEDULE_TIME_OPTIONS.some((option) => option.value === value);
 
   return (
     <div className="flex flex-col gap-1">
@@ -43,7 +44,7 @@ const TimeField = ({ label, name, value = "", error, onChange }) => {
         )}
         {["AM", "PM"].map((period) => (
           <optgroup key={period} label={period}>
-            {TIME_OPTIONS
+            {SCHEDULE_TIME_OPTIONS
               .filter((option) => option.label.endsWith(period))
               .map((option) => (
                 <option key={option.value} value={option.value}>

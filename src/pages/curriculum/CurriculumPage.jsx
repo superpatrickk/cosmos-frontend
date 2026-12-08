@@ -93,8 +93,8 @@ const ProgramManager = ({ search }) => {
   };
 
   return (
-    <div className="rounded-2xl border border-white/40 bg-white/70 p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] backdrop-blur-[2px]">
-      <div className="mb-5 rounded-2xl border border-white/40 bg-white/60 p-4">
+    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+      <div className="mb-5 rounded-2xl border border-gray-100 bg-white p-4">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-lg font-bold text-gray-800">Program Management</h2>
@@ -315,8 +315,8 @@ const CourseManager = ({ search }) => {
   const endItem = Math.min(currentPage * pageSize, filteredSubjects.length);
 
   return (
-    <div className="rounded-2xl border border-white/40 bg-white/70 p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] backdrop-blur-[2px]">
-      <div className="mb-5 rounded-2xl border border-white/40 bg-white/60 p-4">
+    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+      <div className="mb-5 rounded-2xl border border-gray-100 bg-white p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-bold text-gray-800">Course Management</h2>
@@ -530,16 +530,16 @@ const CurriculumPage = () => {
         onSearch={setSearch}
       />
 
-      <div className="space-y-5 p-6">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-white/40 bg-white/30 p-1 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[2px]">
+      <div className="space-y-5 p-4 sm:p-6">
+        <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-gray-100 bg-white p-1 shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
           {TABS.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all sm:px-4 sm:text-sm ${
                 activeTab === key
-                  ? "bg-white/70 text-pup-maroon shadow-sm ring-1 ring-pup-maroon/10"
-                  : "text-gray-600 hover:bg-white/25 hover:text-gray-800"
+                  ? "bg-white text-pup-maroon shadow-sm ring-1 ring-pup-maroon/10"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-800"
               }`}
             >
               <Icon size={15} />

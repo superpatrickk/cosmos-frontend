@@ -5,6 +5,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 // import ConflictChecker from "../../components/schedules/ConflictChecker";
 import ScheduleForm from "../../components/schedules/ScheduleForm";
 import ScheduleEditModal from "../../components/schedules/ScheduleEditModal";
+import { getScheduleRoomCode } from "../../components/schedules/roomCode";
 import { scheduleService } from "../../api/services/scheduleService";
 import { facultyService } from "../../api/services/facultyService";
 import { roomService } from "../../api/services/roomService";
@@ -16,16 +17,8 @@ import {
   AlertTriangle, CheckCircle2, Filter,
 } from "lucide-react";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const ITEMS_PER_PAGE = 5;
-
-const getScheduleRoomCode = (schedule, rooms) => {
-  const identifier = schedule.roomId ?? schedule.room;
-  const room = rooms.find((item) =>
-    String(item.id) === String(identifier) || String(item.code) === String(identifier)
-  );
-  return room?.code ?? schedule.roomCode;
-};
 
 const ScheduleAssignmentPage = () => {
   const [schedules, setSchedules]       = useState([]);
@@ -140,7 +133,7 @@ const ScheduleAssignmentPage = () => {
   const filtered = useMemo(() => {
     return schedules.filter((s) => {
       const matchSearch = [
-        s.subjectCode, s.subjectName, s.faculty,
+        s.subjectCode, s.subjectName, s.faculty, s.yearLevel,
         s.facultyName, s.room, s.roomName, s.course, s.courseCode, s.section, s.day, s.day2,
       ].join(" ").toLowerCase().includes(search.toLowerCase());
       const matchDay = filterDay === "All Days"
@@ -190,13 +183,16 @@ const ScheduleAssignmentPage = () => {
             conflict,
           ])
       ).values()];
-      setConflictResult({
+      const conflictResult = {
         hasConflict: results.some((result) => Boolean(result.hasConflict)) || conflicts.length > 0,
         conflicts,
-      });
+      };
+      setConflictResult(conflictResult);
+      return conflictResult;
     } catch (err) {
       console.error("Failed to check conflicts:", err);
       alert(err?.response?.data?.message || err?.message || "Failed to check conflicts.");
+      return null;
     }
   };
 
@@ -298,7 +294,7 @@ const ScheduleAssignmentPage = () => {
         onSearch={setSearch}
       />
 
-      <div className="p-6 space-y-5">
+      <div className="space-y-5 p-4 sm:p-6">
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -307,7 +303,7 @@ const ScheduleAssignmentPage = () => {
             { label: "Rooms in Use",      value: uniqueRooms,    icon: DoorOpen,     color: "text-blue-600",  bg: "bg-blue-50"  },
             { label: "Faculty Assigned",  value: uniqueFaculty,  icon: Users,        color: "text-green-600", bg: "bg-green-50" },
           ].map((s) => (
-            <div key={s.label} className="rounded-2xl border border-white/40 bg-white/70 p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px] flex items-center gap-4">
+            <div key={s.label} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)] flex items-center gap-4">
               <div className={`w-11 h-11 ${s.bg} rounded-xl flex items-center justify-center flex-shrink-0`}>
                 <s.icon size={22} className={s.color} />
               </div>
@@ -329,6 +325,8 @@ const ScheduleAssignmentPage = () => {
           roomsLoading={roomsLoading}
           roomsError={roomsError}
           days={DAYS}
+          schedules={schedules}
+          scheduleDataReady={!loading && !error}
           onCheckConflicts={handleCheckConflicts}
           onAddSchedule={handleAddSchedule}
           loading={formLoading}
@@ -340,14 +338,14 @@ const ScheduleAssignmentPage = () => {
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100">
 
           {/* Table Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 className="text-base font-bold text-gray-800">Current Schedules</h2>
               <p className="text-xs text-gray-400 mt-0.5">
                 {filtered.length} schedule{filtered.length !== 1 ? "s" : ""} found
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 self-start sm:self-auto">
               <Filter size={14} className="text-gray-400" aria-hidden="true" />
               <label htmlFor="schedule-day-filter" className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                 Day
@@ -379,7 +377,8 @@ const ScheduleAssignmentPage = () => {
                   <th className="text-left px-6 py-3 font-semibold">Room</th>
                   <th className="text-left px-6 py-3 font-semibold">Day</th>
                   <th className="text-left px-6 py-3 font-semibold">Time</th>
-                  <th className="text-left px-6 py-3 font-semibold">Program & Section</th>
+                  <th className="text-left px-6 py-3 font-semibold">Program</th>
+                  <th className="text-left px-6 py-3 font-semibold">Year & Section</th>
                   <th className="text-left px-6 py-3 font-semibold">Status</th>
                   <th className="text-left px-6 py-3 font-semibold">Actions</th>
                 </tr>
@@ -387,7 +386,7 @@ const ScheduleAssignmentPage = () => {
               <tbody>
                 {loading && [...Array(5)].map((_, i) => (
                   <tr key={i} className="border-b border-gray-50 animate-pulse">
-                    {[...Array(8)].map((_, j) => (
+                    {[...Array(9)].map((_, j) => (
                       <td key={j} className="px-6 py-4">
                         <div className="h-4 bg-gray-100 rounded w-20" />
                       </td>
@@ -397,7 +396,7 @@ const ScheduleAssignmentPage = () => {
 
                 {!loading && error && (
                   <tr>
-                    <td colSpan={8} className="px-6 py-10 text-center text-sm text-red-400">
+                    <td colSpan={9} className="px-6 py-10 text-center text-sm text-red-400">
                       {error}
                     </td>
                   </tr>
@@ -405,7 +404,7 @@ const ScheduleAssignmentPage = () => {
 
                 {!loading && !error && paginated.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-6 py-12 text-center">
+                    <td colSpan={9} className="px-6 py-12 text-center">
                       <CalendarDays size={36} className="text-gray-200 mx-auto mb-2" />
                       <p className="text-sm text-gray-400">No schedules found.</p>
                     </td>
@@ -435,11 +434,8 @@ const ScheduleAssignmentPage = () => {
                         <DoorOpen size={13} className="text-gray-400" />
                         <div>
                           <p className="text-xs font-semibold text-gray-700">
-                            {getScheduleRoomCode(sched, rooms) || sched.roomName || (sched.room ? `Room ${sched.room}` : "—")}
+                            {getScheduleRoomCode(sched, rooms) || "—"}
                           </p>
-                          {getScheduleRoomCode(sched, rooms) && sched.roomName && (
-                            <p className="text-xs text-gray-400">{sched.roomName}</p>
-                          )}
                         </div>
                       </div>
                     </td>
@@ -457,13 +453,25 @@ const ScheduleAssignmentPage = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div>
-                        <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-semibold rounded">
-                          {sched.course}
-                        </span>
-                        <span className="text-xs text-gray-400 ml-1.5">
-                          Sec {sched.section}
-                        </span>
+                      <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-semibold rounded">
+                        {sched.course}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                        {sched.yearLevel && (
+                          <span className="text-xs text-gray-500">
+                            {sched.yearLevel}
+                          </span>
+                        )}
+                        {sched.section && (
+                          <span className="text-xs text-gray-400">
+                            {sched.section}
+                          </span>
+                        )}
+                        {!sched.yearLevel && !sched.section && (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4">

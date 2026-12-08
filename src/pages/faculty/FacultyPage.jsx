@@ -182,13 +182,13 @@ const FacultyPage = () => {
         }}
       />
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {actionError && (
           <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {actionError}
           </p>
         )}
-        <div className="rounded-2xl border border-white/40 bg-white/70 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
 
           {/* Table Header */}
           <div className="flex items-center justify-between border-b border-white/40 px-6 py-4">
@@ -209,7 +209,7 @@ const FacultyPage = () => {
                 Filter
               </button>
               {showFilter && (
-                <div className="absolute right-0 z-10 mt-2 w-64 rounded-xl border border-white/40 bg-white/80 p-3 shadow-lg backdrop-blur-[1px]">
+                <div className="absolute right-0 z-10 mt-2 w-64 rounded-xl border border-gray-100 bg-white p-3 shadow-lg">
                   <label htmlFor="faculty-status-filter" className="mb-1 block text-xs font-semibold uppercase text-gray-400">
                     Status
                   </label>
@@ -339,11 +339,11 @@ const FacultyPage = () => {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between border-t border-gray-100 px-6 py-4">
+          <div className="flex flex-col gap-3 border-t border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p className="text-sm font-medium text-gray-700">
               Total faculty: {faculty.length}
             </p>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <p className="text-xs text-gray-400">
                 Showing {filtered.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–
                 {Math.min(currentPage * pageSize, filtered.length)} of{" "}
@@ -382,7 +382,7 @@ const FacultyPage = () => {
                       key={index}
                       onClick={() => setCurrentPage(index + 1)}
                       aria-current={currentPage === index + 1 ? "page" : undefined}
-                      className={`h-8 w-8 rounded-lg border text-xs transition-colors ${
+                      className={`hidden h-8 w-8 items-center justify-center rounded-lg border text-xs transition-colors sm:inline-flex ${
                         currentPage === index + 1
                           ? "border-pup-maroon bg-pup-maroon text-white"
                           : "border-gray-200 text-gray-600 hover:bg-gray-50"

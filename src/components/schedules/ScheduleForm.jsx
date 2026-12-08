@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { curriculumService } from "../../api/services/curriculumService";
-import TimeField, { isHalfHourTime } from "./TimeField";
+import TimeField from "./TimeField";
+import { isAllowedScheduleTime, isHalfHourTime } from "./scheduleTime";
 
 const EMPTY_FORM = {
   schoolYear: "",
@@ -64,6 +65,11 @@ const normalizeFacultyType = (value) => ({
 })[normalizeText(value)] || normalizeText(value);
 
 const normalizeText = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const normalizeComparableText = (value) => normalizeText(value).toLowerCase();
+const timeToMinutes = (value) => {
+  const [hours, minutes] = String(value ?? "").split(":").map(Number);
+  return Number.isInteger(hours) && Number.isInteger(minutes) ? hours * 60 + minutes : null;
+};
 const formatTimeLabel = (time) => {
   if (!time) return "";
   const [hours, minutes] = time.split(":").map(Number);
@@ -385,7 +391,7 @@ const RoomField = ({
 
 const ScheduleForm = ({
   subjects, faculty, facultyLoading, facultyError, rooms, roomsLoading, roomsError, days,
-  onCheckConflicts, onAddSchedule, loading, conflictResult, onClearConflict,
+  schedules, scheduleDataReady, onCheckConflicts, onAddSchedule, loading, conflictResult, onClearConflict,
 }) => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -515,6 +521,94 @@ const ScheduleForm = ({
     };
   };
 
+  const liveConflictResult = (() => {
+    if (!scheduleDataReady) return null;
+
+    const payload = buildPayload();
+    const meetings = [
+      { day: payload.day, startTime: payload.startTime, endTime: payload.endTime },
+    ];
+    const hasSecondMeeting = payload.type === "Lec/Lab"
+      && payload.day2
+      && payload.startTime2
+      && payload.endTime2;
+
+    if (hasSecondMeeting) {
+      meetings.push({
+        day: payload.day2,
+        startTime: payload.startTime2,
+        endTime: payload.endTime2,
+      });
+    }
+
+    if (!payload.facultyName || !meetings.some(({ day, startTime, endTime }) =>
+      day && isAllowedScheduleTime(startTime) && isAllowedScheduleTime(endTime) && startTime < endTime
+    )) {
+      return null;
+    }
+
+    const hasRoomContext = Boolean(payload.roomName || payload.roomId != null);
+    const hasSectionContext = Boolean(
+      payload.program && payload.yearLevel && payload.section && payload.semester && payload.academicYear
+    );
+    const conflicts = new Map();
+
+    meetings.forEach(({ day, startTime, endTime }) => {
+      const requestedStart = timeToMinutes(startTime);
+      const requestedEnd = timeToMinutes(endTime);
+      if (!day || requestedStart == null || requestedEnd == null || requestedStart >= requestedEnd) return;
+
+      schedules.forEach((schedule) => {
+        if (String(schedule.status ?? "").toLowerCase() !== "active") return;
+        if (normalizeComparableText(schedule.day) !== normalizeComparableText(day)) return;
+
+        const existingStart = timeToMinutes(schedule.startTime);
+        const existingEnd = timeToMinutes(schedule.endTime);
+        if (
+          existingStart == null
+          || existingEnd == null
+          || requestedStart >= existingEnd
+          || existingStart >= requestedEnd
+        ) return;
+
+        const facultyConflict = normalizeComparableText(schedule.facultyName ?? schedule.faculty)
+          === normalizeComparableText(payload.facultyName);
+        const roomConflict = hasRoomContext && (
+          (payload.roomId != null && schedule.roomId != null
+            && String(payload.roomId) === String(schedule.roomId))
+          || normalizeComparableText(schedule.roomName ?? schedule.room)
+            === normalizeComparableText(payload.roomName)
+        );
+        const sectionConflict = hasSectionContext
+          && normalizeComparableText(schedule.courseCode ?? schedule.course)
+            === normalizeComparableText(payload.program)
+          && normalizeComparableText(schedule.yearLevel) === normalizeComparableText(payload.yearLevel)
+          && normalizeComparableText(schedule.section) === normalizeComparableText(payload.section)
+          && normalizeComparableText(schedule.semester) === normalizeComparableText(payload.semester)
+          && normalizeComparableText(schedule.academicYear) === normalizeComparableText(payload.academicYear);
+
+        if (facultyConflict || roomConflict || sectionConflict) {
+          const conflict = {
+            id: schedule.id,
+            subjectCode: schedule.subjectCode,
+            faculty: schedule.facultyName ?? schedule.faculty,
+            room: schedule.roomName ?? schedule.room,
+            day: schedule.day,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+          };
+          conflicts.set(
+            conflict.id ?? `${conflict.day}-${conflict.startTime}-${conflict.endTime}-${conflict.subjectCode}`,
+            conflict,
+          );
+        }
+      });
+    });
+
+    const conflictList = [...conflicts.values()];
+    return { hasConflict: conflictList.length > 0, conflicts: conflictList };
+  })();
+
   const validate = () => {
     const nextErrors = {};
 
@@ -532,9 +626,13 @@ const ScheduleForm = ({
     if (!form.endTime) nextErrors.endTime = "Required";
     if (form.startTime && !isHalfHourTime(form.startTime)) {
       nextErrors.startTime = "Choose a time in 30-minute increments.";
+    } else if (form.startTime && !isAllowedScheduleTime(form.startTime)) {
+      nextErrors.startTime = "Choose a time between 7:30 AM and 8:00 PM.";
     }
     if (form.endTime && !isHalfHourTime(form.endTime)) {
       nextErrors.endTime = "Choose a time in 30-minute increments.";
+    } else if (form.endTime && !isAllowedScheduleTime(form.endTime)) {
+      nextErrors.endTime = "Choose a time between 7:30 AM and 8:00 PM.";
     }
     if (!form.room) nextErrors.room = "Required";
 
@@ -548,9 +646,13 @@ const ScheduleForm = ({
       if (!form.endTime2) nextErrors.endTime2 = "Required";
       if (form.startTime2 && !isHalfHourTime(form.startTime2)) {
         nextErrors.startTime2 = "Choose a time in 30-minute increments.";
+      } else if (form.startTime2 && !isAllowedScheduleTime(form.startTime2)) {
+        nextErrors.startTime2 = "Choose a time between 7:30 AM and 8:00 PM.";
       }
       if (form.endTime2 && !isHalfHourTime(form.endTime2)) {
         nextErrors.endTime2 = "Choose a time in 30-minute increments.";
+      } else if (form.endTime2 && !isAllowedScheduleTime(form.endTime2)) {
+        nextErrors.endTime2 = "Choose a time between 7:30 AM and 8:00 PM.";
       }
       if (form.startTime2 && form.endTime2 && form.startTime2 >= form.endTime2) {
         nextErrors.endTime2 = "Second end time must be after the second start time.";
@@ -613,30 +715,16 @@ const ScheduleForm = ({
     });
 
     const meetingTimeFields = ["day", "day2", "startTime", "endTime", "startTime2", "endTime2"];
-    if (errors[name] || meetingTimeFields.includes(name)) {
+    if (errors[name] || errors.general || meetingTimeFields.includes(name)) {
       setErrors((prev) => ({
         ...prev,
         [name]: null,
+        general: null,
         ...(meetingTimeFields.includes(name) ? { startTime2: null } : {}),
       }));
     }
 
     onClearConflict();
-  };
-
-  const handleCheckConflicts = async () => {
-    const nextErrors = validate();
-    if (Object.keys(nextErrors).length) {
-      setErrors(nextErrors);
-      return;
-    }
-
-    setChecking(true);
-    try {
-      await onCheckConflicts(buildPayload());
-    } finally {
-      setChecking(false);
-    }
   };
 
   const handleSubmit = async () => {
@@ -646,14 +734,24 @@ const ScheduleForm = ({
       return;
     }
 
-    if (!conflictResult) {
-      setErrors({ general: "Please check for conflicts before adding the schedule." });
+    if (liveConflictResult?.hasConflict) {
+      setErrors({ general: "Resolve conflicts before adding the schedule." });
       return;
     }
 
-    if (conflictResult.hasConflict) {
-      setErrors({ general: "Resolve conflicts before adding the schedule." });
-      return;
+    setChecking(true);
+    try {
+      const latestConflictResult = await onCheckConflicts(buildPayload());
+      if (!latestConflictResult) {
+        setErrors({ general: "Could not verify schedule availability. Please try again." });
+        return;
+      }
+      if (latestConflictResult.hasConflict) {
+        setErrors({ general: "Resolve conflicts before adding the schedule." });
+        return;
+      }
+    } finally {
+      setChecking(false);
     }
 
     setPendingSchedule(buildPayload());
@@ -862,24 +960,16 @@ const ScheduleForm = ({
         </div>
       )}
 
-      <ConflictChecker result={conflictResult} />
+      <ConflictChecker result={conflictResult ?? liveConflictResult} />
 
       <div className="flex items-center gap-3 px-6 py-4 border-t border-gray-100">
         <button
-          onClick={handleCheckConflicts}
-          disabled={checking}
-          className="flex items-center gap-2 px-4 py-2.5 bg-pup-maroon text-white text-sm font-medium rounded-lg hover:bg-pup-maroon-dark transition-colors disabled:opacity-60"
-        >
-          {checking ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
-          {checking ? "Checking..." : "Check Availability & Conflicts"}
-        </button>
-        <button
           onClick={handleSubmit}
-          disabled={loading || !conflictResult || conflictResult.hasConflict}
+          disabled={loading || checking || liveConflictResult?.hasConflict || conflictResult?.hasConflict}
           className="flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
-          {loading ? "Adding..." : "Assign"}
+          {loading || checking ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
+          {checking ? "Checking..." : loading ? "Adding..." : "Assign"}
         </button>
         <button
           onClick={handleReset}
@@ -1046,7 +1136,7 @@ const ConflictChecker = ({ result }) => {
         <CheckCircle2 size={18} className="text-green-500 flex-shrink-0" />
         <div>
           <p className="text-sm font-semibold text-green-700">No Conflicts Found</p>
-          <p className="text-xs text-green-600 mt-0.5">The selected faculty, room, and section are available at this time.</p>
+          <p className="text-xs text-green-600 mt-0.5">No conflicts found for the schedule details selected so far.</p>
         </div>
       </div>
     );

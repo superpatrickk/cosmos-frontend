@@ -170,10 +170,10 @@ const RoomsPage = () => {
         onSearch={setSearch}
       />
 
-      <div className="p-6 space-y-5">
+      <div className="space-y-5 p-4 sm:p-6">
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Total Rooms",       value: rooms.length, icon: DoorOpen,   color: "text-pup-maroon", bg: "bg-red-50"    },
             { label: "Available",         value: available,    icon: Building2,  color: "text-green-600",  bg: "bg-green-50"  },
@@ -182,7 +182,7 @@ const RoomsPage = () => {
           ].map((s) => (
             <div
               key={s.label}
-              className="rounded-2xl border border-white/40 bg-white/70 p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px] flex items-center gap-4"
+              className="rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)] flex items-center gap-4"
             >
               <div className={`w-11 h-11 ${s.bg} rounded-xl flex items-center justify-center flex-shrink-0`}>
                 <s.icon size={22} className={s.color} />
@@ -196,10 +196,10 @@ const RoomsPage = () => {
         </div>
 
         {/* Table Card */}
-        <div className="rounded-2xl border border-white/40 bg-white/70 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
 
           {/* Table Header */}
-          <div className="flex items-center justify-between border-b border-white/40 px-6 py-4">
+          <div className="flex flex-col gap-3 border-b border-white/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 className="text-base font-bold text-gray-800">Room Management</h2>
               <p className="text-xs text-gray-400 mt-0.5">
@@ -207,7 +207,7 @@ const RoomsPage = () => {
                 {` • Total capacity: ${totalCap.toLocaleString()}`}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 self-end sm:self-auto">
               {/* Export Button */}
               <button
                 onClick={handleExport}
@@ -238,7 +238,7 @@ const RoomsPage = () => {
 
                 {/* Filter Dropdown */}
                 {showFilter && (
-                  <div className="absolute right-0 z-10 mt-2 w-64 rounded-xl border border-white/40 bg-white/80 p-4 shadow-lg backdrop-blur-[1px] space-y-4">
+                  <div className="absolute right-0 z-10 mt-2 w-64 rounded-xl border border-gray-100 bg-white p-4 shadow-lg space-y-4">
 
                     {/* Filter by Status */}
                     <div>
@@ -410,13 +410,13 @@ const RoomsPage = () => {
 
           {/* Pagination */}
           {!loading && !error && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
+            <div className="flex flex-col gap-3 border-t border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p className="text-xs text-gray-400">
                 Showing {filtered.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–
                 {Math.min(currentPage * pageSize, filtered.length)} of{" "}
                 {filtered.length} rooms
               </p>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-2">
                   <label htmlFor="room-page-size" className="whitespace-nowrap text-xs text-gray-500">
                     Rows per page
@@ -450,7 +450,7 @@ const RoomsPage = () => {
                         key={index}
                         onClick={() => setCurrentPage(index + 1)}
                         aria-current={currentPage === index + 1 ? "page" : undefined}
-                        className={`h-8 w-8 rounded-lg border text-xs transition-colors ${
+                        className={`hidden h-8 w-8 items-center justify-center rounded-lg border text-xs transition-colors sm:inline-flex ${
                           currentPage === index + 1
                             ? "border-pup-maroon bg-pup-maroon text-white"
                             : "border-gray-200 text-gray-600 hover:bg-gray-50"

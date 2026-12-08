@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import TopBar from "../../components/layout/TopBar";
 import { printableService } from "../../api/services/printableService";
+import { roomService } from "../../api/services/roomService";
+import { getScheduleRoomCode } from "../../components/schedules/roomCode";
 import { formatProgramYearSection } from "../../components/facultySchedule/scheduleDisplay";
 import {
   Printer, Download, Search, X,
@@ -195,18 +197,26 @@ const PrintableSchedulePage = () => {
     let active = true;
     const loadSchedules = async () => {
       try {
-        const response = await printableService.getSchedule({ semester, academicYear });
+        const [response, roomResponse] = await Promise.all([
+          printableService.getSchedule({ semester, academicYear }),
+          roomService.getAll(),
+        ]);
         if (!active) return;
         const data = response?.data ?? response ?? [];
+        const rooms = Array.isArray(roomResponse?.data) ? roomResponse.data : [];
         setSchedules(Array.isArray(data)
           ? data
             .filter((schedule) => !schedule.status || String(schedule.status).toLowerCase() === "active")
-            .map((schedule) => ({
-              ...schedule,
-              course: schedule.course ?? schedule.courseCode ?? "",
-              faculty: schedule.faculty ?? schedule.facultyName ?? "",
-              room: schedule.room ?? schedule.roomName ?? "",
-            }))
+            .map((schedule) => {
+              const roomName = schedule.roomName ?? schedule.room ?? "";
+              return {
+                ...schedule,
+                course: schedule.course ?? schedule.courseCode ?? "",
+                faculty: schedule.faculty ?? schedule.facultyName ?? "",
+                room: getScheduleRoomCode(schedule, rooms),
+                roomName,
+              };
+            })
           : []);
         setError(null);
       } catch (err) {
@@ -244,7 +254,7 @@ const PrintableSchedulePage = () => {
     [schedules]
   );
   const roomOptions = useMemo(
-    () => [...new Set(schedules.map((schedule) => schedule.room).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    () => [...new Set(schedules.map((schedule) => schedule.roomName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     [schedules]
   );
 
@@ -253,7 +263,7 @@ const PrintableSchedulePage = () => {
     return schedules.filter((s) => {
       const matchCourse  = filterCourse  === "All Programs" || s.course  === filterCourse;
       const matchFaculty = filterFaculty === "All Faculty" || s.faculty === filterFaculty;
-      const matchRoom    = filterRoom    === "All Rooms"   || s.room    === filterRoom;
+      const matchRoom    = filterRoom    === "All Rooms"   || s.roomName === filterRoom;
       const matchSearch = [
         s.subjectCode,
         s.subjectName,
@@ -261,6 +271,7 @@ const PrintableSchedulePage = () => {
         s.yearLevel,
         s.faculty,
         s.room,
+        s.roomName,
         s.section,
         s.day,
       ].join(" ").toLowerCase().includes(search.trim().toLowerCase());
@@ -359,7 +370,7 @@ const PrintableSchedulePage = () => {
       <div className="p-6 space-y-5">
 
         {/* Controls Card */}
-        <div className="relative z-30 isolate rounded-2xl border border-white/40 bg-white/70 p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+        <div className="relative z-30 isolate rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
           <div className="flex flex-col lg:flex-row lg:items-end gap-4">
 
             {/* Filters */}
@@ -481,13 +492,13 @@ const PrintableSchedulePage = () => {
         </div>
 
         {/* Stats Row */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           {[
             { label: "Total Classes",    value: filtered.length },
             { label: "Faculty Assigned", value: new Set(filtered.map((s) => s.faculty).filter(Boolean)).size },
             { label: "Rooms Used",       value: new Set(filtered.map((s) => s.room)).size },
           ].map((s) => (
-            <div key={s.label} className="rounded-xl border border-white/40 bg-white/70 p-4 text-center shadow-[0_10px_25px_rgba(15,23,42,0.04)] backdrop-blur-[1px]">
+            <div key={s.label} className="rounded-xl border border-gray-100 bg-white p-4 text-center shadow-[0_10px_25px_rgba(15,23,42,0.04)]">
               <p className="text-xl font-bold text-gray-800">{loading ? "—" : s.value}</p>
               <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
             </div>
@@ -497,7 +508,7 @@ const PrintableSchedulePage = () => {
         {/* Printable Schedule Table */}
         <div
           ref={printRef}
-          className="overflow-hidden rounded-2xl border border-white/40 bg-white/70 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]"
+          className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_10px_25px_rgba(15,23,42,0.05)]"
           id="print-area"
         >
           {/* PUP Header — shown in print */}
@@ -574,7 +585,7 @@ const PrintableSchedulePage = () => {
                   {TIME_SLOTS.map((slot, si) => (
                     <tr
                       key={slot}
-                      className={si % 2 === 0 ? "bg-white" : "bg-gray-50/60"}
+                      className={si % 2 === 0 ? "bg-white" : "bg-gray-50"}
                     >
                       {/* Time Column */}
                       <td className="px-4 py-3 border border-gray-100 text-gray-500 font-medium whitespace-nowrap align-top">
@@ -613,7 +624,7 @@ const PrintableSchedulePage = () => {
                                       {c.faculty}
                                     </p>
                                     <p className="text-gray-500 leading-tight text-xs">
-                                      {c.room}
+                                      {c.room || "—"}
                                     </p>
                                     <div className="flex items-center gap-1 mt-1">
                                       <span className="px-1.5 py-0.5 bg-pup-maroon/10 text-pup-maroon rounded text-xs font-semibold">

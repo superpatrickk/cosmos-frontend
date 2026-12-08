@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X, Loader2 } from "lucide-react";
-import TimeField, { isHalfHourTime } from "./TimeField";
+import TimeField from "./TimeField";
+import { isAllowedScheduleTime, isHalfHourTime } from "./scheduleTime";
 
 const SEMESTERS = ["1st Semester", "2nd Semester", "Summer"];
 
@@ -84,9 +85,13 @@ const ScheduleEditModal = ({
     if (!form.endTime)     e.endTime     = "Required";
     if (form.startTime && !isHalfHourTime(form.startTime)) {
       e.startTime = "Choose a time in 30-minute increments.";
+    } else if (form.startTime && !isAllowedScheduleTime(form.startTime)) {
+      e.startTime = "Choose a time between 7:30 AM and 8:00 PM.";
     }
     if (form.endTime && !isHalfHourTime(form.endTime)) {
       e.endTime = "Choose a time in 30-minute increments.";
+    } else if (form.endTime && !isAllowedScheduleTime(form.endTime)) {
+      e.endTime = "Choose a time between 7:30 AM and 8:00 PM.";
     }
     if (!form.course)      e.course      = "Required";
     if (!form.section?.trim()) e.section = "Required";

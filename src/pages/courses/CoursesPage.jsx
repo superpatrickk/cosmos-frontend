@@ -200,7 +200,7 @@ const CoursesPage = () => {
           ].map((s) => (
             <div
               key={s.label}
-              className="rounded-2xl border border-white/25 bg-white/45 p-5 shadow-[0_8px_20px_rgba(15,23,42,0.04)] backdrop-blur-[1px] flex items-center gap-4"
+              className="rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_8px_20px_rgba(15,23,42,0.04)] flex items-center gap-4"
             >
               <div className={`w-11 h-11 ${s.bg} rounded-xl flex items-center justify-center flex-shrink-0`}>
                 <s.icon size={22} className={s.color} />
@@ -214,7 +214,7 @@ const CoursesPage = () => {
         </div>
 
         {/* Table Card */}
-        <div className="rounded-2xl border border-white/25 bg-white/45 shadow-[0_8px_20px_rgba(15,23,42,0.04)] backdrop-blur-[1px]">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
 
           {/* Table Header */}
           <div className="flex items-center justify-between border-b border-white/25 px-6 py-4">
@@ -242,7 +242,7 @@ const CoursesPage = () => {
 
               {/* Filter Dropdown */}
               {showFilter && (
-                <div className="absolute right-0 mt-2 w-56 border border-white/30 bg-white/70 rounded-xl shadow-lg z-10 p-3 space-y-1 backdrop-blur-[1px]">
+                <div className="absolute right-0 mt-2 w-56 border border-gray-100 bg-white rounded-xl shadow-lg z-10 p-3 space-y-1">
                   <p className="text-xs font-semibold text-gray-400 uppercase px-2 mb-2">
                     Filter by Department
                   </p>

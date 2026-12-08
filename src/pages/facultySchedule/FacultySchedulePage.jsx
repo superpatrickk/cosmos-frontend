@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import TopBar from "../../components/layout/TopBar";
 import AvailabilityGrid from "../../components/facultySchedule/AvailabilityGrid";
 import SendScheduleModal from "../../components/facultySchedule/SendScheduleModal";
+import { getScheduleRoomCode } from "../../components/schedules/roomCode";
 import {
   formatProgramYearSection,
   formatScheduleTimeRange,
 } from "../../components/facultySchedule/scheduleDisplay";
 import { emailService } from "../../api/services/emailService";
 import { facultyService } from "../../api/services/facultyService";
+import { roomService } from "../../api/services/roomService";
 import { scheduleService } from "../../api/services/scheduleService";
 import {
   CalendarCheck,
@@ -77,13 +79,16 @@ const FacultySchedulePage = () => {
       setLoading(true);
       setError(null);
       try {
-        const [facultyRes, scheduleRes] = await Promise.all([
+        const [facultyRes, scheduleRes, roomRes] = await Promise.all([
           facultyService.getAll({ search }),
           scheduleService.getAll(),
+          roomService.getAll(),
         ]);
 
         const members = Array.isArray(facultyRes?.data) ? facultyRes.data : [];
         const schedules = Array.isArray(scheduleRes?.data) ? scheduleRes.data : [];
+        const rooms = Array.isArray(roomRes?.data) ? roomRes.data : [];
+        const roomCodes = new Map(rooms.map((room) => [String(room.id), room.code]));
 
         const facultyMap = members.map((faculty) => ({
           id: faculty.id,
@@ -108,7 +113,7 @@ const FacultySchedulePage = () => {
             day: schedule.day,
             startTime: schedule.startTime,
             endTime: schedule.endTime,
-            room: schedule.roomName || schedule.room || "",
+            room: getScheduleRoomCode(schedule, rooms),
             course: schedule.courseCode || schedule.course || "",
             yearLevel: schedule.yearLevel || "",
             section: schedule.section || "",
@@ -214,7 +219,7 @@ const FacultySchedulePage = () => {
             { label: "Weekly Availability", value: formatDuration(weeklyCapacity), icon: Clock3, color: "text-amber-600", bg: "bg-amber-50" },
             { label: "Schedules Emailed", value: emailSentCount, icon: Mail, color: "text-green-600", bg: "bg-green-50" },
           ].map((stat) => (
-            <div key={stat.label} className="flex items-center gap-4 rounded-2xl border border-white/40 bg-white/70 p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+            <div key={stat.label} className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
               <div className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ${stat.bg}`}>
                 <stat.icon size={22} className={stat.color} />
               </div>
@@ -255,7 +260,7 @@ const FacultySchedulePage = () => {
                   <div className="h-8 w-28 rounded-lg bg-gray-100" />
                 </div>
               </div>
-              <div className="grid grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                 {[...Array(5)].map((__, dayIndex) => (
                   <div key={dayIndex} className="h-16 rounded-xl bg-gray-100" />
                 ))}
@@ -277,7 +282,7 @@ const FacultySchedulePage = () => {
           )}
 
           {!loading && !error && filtered.map((faculty) => (
-            <div key={faculty.id} className="overflow-hidden rounded-2xl border border-white/40 bg-white/70 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+            <div key={faculty.id} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
               <div className="flex flex-col gap-4 border-b border-gray-100 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-pup-maroon/10 text-sm font-bold text-pup-maroon">
@@ -346,7 +351,7 @@ const FacultySchedulePage = () => {
                           {formatScheduleTimeRange(schedule.startTime, schedule.endTime)}
                         </span>
                         <span className="text-gray-600">{formatProgramYearSection(schedule)}</span>
-                        <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-600">{schedule.room}</span>
+                        <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-600">{schedule.room || "—"}</span>
                       </div>
                     ))}
                   </div>

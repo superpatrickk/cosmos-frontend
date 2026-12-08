@@ -1,4 +1,5 @@
 import { Clock } from "lucide-react";
+import { formatProgramYearSection } from "../../components/facultySchedule/scheduleDisplay";
 
 const SkeletonRow = () => (
   <div className="flex items-center justify-between px-6 py-4 border-b border-gray-50 animate-pulse">
@@ -70,7 +71,7 @@ const TodaySchedule = ({ schedule, loading, error, activeDay, search = "" }) => 
               </p>
               {item.subjectName && <p className="text-xs text-gray-500 mt-0.5">{item.subjectName}</p>}
               <p className="text-xs text-gray-400 mt-0.5">
-                {[item.courseCode, item.section && `Section ${item.section}`, item.faculty].filter(Boolean).join(" · ")}
+                {[formatProgramYearSection(item), item.faculty].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>
@@ -80,7 +81,7 @@ const TodaySchedule = ({ schedule, loading, error, activeDay, search = "" }) => 
             <p className="text-sm font-medium text-gray-700">
               {formatTime(item.startTime)} - {formatTime(item.endTime)}
             </p>
-            <p className="text-xs text-gray-400 mt-0.5">{item.room}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{item.room || "—"}</p>
           </div>
         </div>
       ))}

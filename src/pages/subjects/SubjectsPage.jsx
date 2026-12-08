@@ -201,7 +201,7 @@ const SubjectsPage = () => {
         onSearch={setSearch}
       />
 
-      <div className="p-6 space-y-5">
+      <div className="space-y-5 p-4 sm:p-6">
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -221,7 +221,7 @@ const SubjectsPage = () => {
           ].map((s) => (
             <div
               key={s.label}
-              className="rounded-2xl border border-white/25 bg-white/45 p-5 shadow-[0_8px_20px_rgba(15,23,42,0.04)] backdrop-blur-[1px] flex items-center gap-4"
+              className="rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_8px_20px_rgba(15,23,42,0.04)] flex items-center gap-4"
             >
               <div className={`w-11 h-11 ${s.bg} rounded-xl flex items-center justify-center flex-shrink-0`}>
                 <s.icon size={22} className={s.color} />
@@ -241,17 +241,17 @@ const SubjectsPage = () => {
         )}
 
         {/* Table Card */}
-        <div className="rounded-2xl border border-white/25 bg-white/45 shadow-[0_8px_20px_rgba(15,23,42,0.04)] backdrop-blur-[1px]">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
 
           {/* Table Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/25">
+          <div className="flex flex-col gap-3 border-b border-white/25 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 className="text-base font-bold text-gray-800">Subject Management</h2>
               <p className="text-xs text-gray-400 mt-0.5">
                 {filtered.length} subject{filtered.length !== 1 ? "s" : ""} found
               </p>
             </div>
-            <div className="relative">
+            <div className="relative self-end sm:self-auto">
               <button
                 onClick={() => setShowFilter((v) => !v)}
                 className={`flex items-center gap-2 px-3 py-1.5 text-sm border rounded-lg transition-colors ${
@@ -268,7 +268,7 @@ const SubjectsPage = () => {
               </button>
 
               {showFilter && (
-                <div className="absolute right-0 mt-2 w-56 max-h-96 overflow-y-auto border border-white/30 bg-white/80 rounded-xl shadow-lg z-10 p-3 space-y-1 backdrop-blur-[1px]">
+                <div className="absolute right-0 mt-2 w-56 max-h-96 overflow-y-auto border border-gray-100 bg-white rounded-xl shadow-lg z-10 p-3 space-y-1">
                   <p className="text-xs font-semibold text-gray-400 uppercase px-2 mb-2">
                     Subject Type
                   </p>
@@ -422,7 +422,7 @@ const SubjectsPage = () => {
 
           {/* Pagination */}
           {!loading && !error && filtered.length > ITEMS_PER_PAGE && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
+            <div className="flex flex-col gap-3 border-t border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p className="text-xs text-gray-400">
                 Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–
                 {Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of{" "}
@@ -440,7 +440,7 @@ const SubjectsPage = () => {
                   <button
                     key={i}
                     onClick={() => setCurrentPage(i + 1)}
-                    className={`w-8 h-8 text-xs rounded-lg border transition-colors ${
+                    className={`hidden h-8 w-8 items-center justify-center rounded-lg border text-xs transition-colors sm:inline-flex ${
                       currentPage === i + 1
                         ? "bg-pup-maroon text-white border-pup-maroon"
                         : "border-gray-200 text-gray-600 hover:bg-gray-50"

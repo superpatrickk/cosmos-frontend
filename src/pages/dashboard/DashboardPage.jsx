@@ -146,7 +146,7 @@ const DashboardPage = () => {
         }).format(new Date())}
       />
 
-      <div className="p-6 space-y-6">
+      <div className="space-y-6 p-4 sm:p-6">
 
         {/* Stat Cards */}
         <div className="flex justify-end">
@@ -154,7 +154,7 @@ const DashboardPage = () => {
             type="button"
             onClick={() => setRefreshKey((key) => key + 1)}
             disabled={refreshing}
-            className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white/70 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
             {refreshing ? "Refreshing..." : "Refresh data"}
@@ -177,7 +177,7 @@ const DashboardPage = () => {
         </div>
 
         {/* Weekly Schedule */}
-        <div className="rounded-2xl border border-white/40 bg-white/70 shadow-[0_10px_25px_rgba(15,23,42,0.05)] backdrop-blur-[1px]">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-[0_10px_25px_rgba(15,23,42,0.05)]">
 
           {/* Section Header */}
           <div className="flex items-center justify-between px-6 pt-5 pb-3">
@@ -190,7 +190,7 @@ const DashboardPage = () => {
           </div>
 
           {/* Day Navigator Tabs */}
-          <div className="flex gap-1 px-6 pb-3 border-b border-gray-200/70">
+          <div className="flex flex-wrap gap-1 px-4 pb-3 sm:px-6 border-b border-gray-200/70">
             {DAYS.map((day) => (
               <button
                 key={day}
